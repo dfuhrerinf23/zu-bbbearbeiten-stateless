@@ -1,4 +1,6 @@
 import datetime
+import csv
+import io
 
 import pytest
 
@@ -34,3 +36,17 @@ def test_add():
     # Then: The most recently added to-do should have a date
     item = helper.items[-1]
     assert isinstance(item.date, datetime.date)
+
+
+def test_get_csv_escapes_commas(monkeypatch):
+    monkeypatch.setattr(helper, "items", [
+        helper.Todo("Planen, testen", datetime.datetime(2026, 12, 11), True)
+    ])
+
+    result = helper.get_csv()
+
+    assert isinstance(result, str)
+    assert list(csv.reader(io.StringIO(result))) == [
+        ["title", "date", "isCompleted"],
+        ["Planen, testen", "2026-12-11", "True"],
+    ]

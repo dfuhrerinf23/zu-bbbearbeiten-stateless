@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+import csv
 import datetime
+import io
 
 items = []
 
@@ -28,3 +30,12 @@ def get(index):
 
 def update(index):
     items[index].isCompleted = not items[index].isCompleted
+
+
+def get_csv():
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["title", "date", "isCompleted"])
+    for item in items:
+        writer.writerow([item.title, item.date.strftime("%Y-%m-%d"), item.isCompleted])
+    return output.getvalue()
