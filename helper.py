@@ -1,41 +1,76 @@
-from dataclasses import dataclass
-import csv
 import datetime
 import io
-
-items = []
-
-
-@dataclass
-class Todo:
-    title: str
-    date: datetime.datetime
-    isCompleted: bool = False
+import csv
+from flask_sqlalchemy import SQLAlchemy
+from database import db
 
 
-def add(title, date):
-    title = title.replace('b', 'bbb').replace('B', 'Bbb')
-    parsed_date = datetime.datetime.strptime(date, '%Y-%m-%d')
-    items.append(Todo(title, parsed_date))
-    items.sort(key=lambda todo: todo.date)
-
-
-def get_all():
-    return items
-
-
-def get(index):
-    return items[index]
-
-
-def update(index):
-    items[index].isCompleted = not items[index].isCompleted
+class Item(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    text = db.Column(db.String)
+    date = db.Column(db.DateTime)
+    category = db.Column(db.String)
+    description = db.Column(db.String)
+    isCompleted = db.Column(db.Boolean, default=False)
 
 
 def get_csv():
-    output = io.StringIO(newline="")
+    output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["title", "date", "isCompleted"])
-    for item in items:
-        writer.writerow([item.title, item.date.strftime("%Y-%m-%d"), item.isCompleted])
+    writer.writerow(["Titel", "Datum", "Kategorie", "Beschreibung", "Erledigt?"])
+    for item in Item.query.all():
+        writer.writerow(
+            [
+                item.text,
+                item.date.strftime("%d.%m.%Y"),
+                item.category,
+                item.description,
+                "x" if item.isCompleted else "o",
+            ]
+        )
     return output.getvalue()
+
+
+def oneWeekFromToday():
+    today = datetime.datetime.now()
+    oneWeek = datetime.timedelta(weeks=1)
+    return today + oneWeek
+
+
+def add(text, date=None, category=None, description=None):
+    text = text.replace("b", "bbb").replace("B", "Bbb")
+    if date is None:
+        date = oneWeekFromToday()
+    else:
+        date = datetime.datetime.strptime(date, "%Y-%m-%d")
+
+    if category is None:
+        category = "default"
+
+    if description is None:
+        description = ""
+
+    item = Item(text=text, date=date, category=category, description=description)
+    db.session.add(item)
+    db.session.commit()
+
+
+def get_all(sorted=False):
+    if sorted:
+        return [item for item in Item.query.order_by(Item.date.asc(), Item.category.desc())]
+    else:
+        return Item.query.all()
+
+
+def get(id):
+    return Item.query.get(id)
+
+
+def update(id):
+    item = db.session.query(Item).get(id)
+    isCompleted = db.session.query(Item).get(id).isCompleted
+    print(item, isCompleted)
+    db.session.query(Item).filter(Item.id == id).update(
+        {Item.isCompleted: not isCompleted}
+    )
+    db.session.commit()

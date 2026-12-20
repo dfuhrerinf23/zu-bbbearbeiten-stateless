@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py helper.py ./
+COPY main.py helper.py database.py ./
 COPY templates/ ./templates/
 
 EXPOSE 5000
